@@ -43,3 +43,36 @@ describe('add and tick item flow', () => {
     expect(screen.getByText(/bought by you/i)).toBeInTheDocument();
   });
 });
+
+describe('auto-categorise in the add form', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setStoreForTests(createDemoStore());
+  });
+
+  it('pre-selects a guessed category but lets you override it', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole('link', { name: /open list/i }));
+    const name = await screen.findByLabelText(/^name$/i);
+    const category = screen.getByLabelText<HTMLSelectElement>(/^category$/i);
+
+    await user.type(name, 'Frozen peas');
+    expect(category.value).toBe('Frozen');
+    expect(screen.getByText(/^auto$/i)).toBeInTheDocument();
+
+    await user.selectOptions(category, 'Produce');
+    await user.type(name, ' and corn');
+    expect(category.value).toBe('Produce');
+
+    await user.click(screen.getByRole('button', { name: /add to list/i }));
+    const heading = await screen.findByRole('heading', { name: /produce/i });
+    expect(heading).toBeInTheDocument();
+    expect(await screen.findByText('Frozen peas and corn')).toBeInTheDocument();
+    expect(category.value).toBe('Other');
+  });
+});

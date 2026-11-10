@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CATEGORIES, type Category } from '../types/models';
 import { CATEGORY_META } from '../lib/categories';
+import { categorize } from '../lib/categorize';
 import { Icon } from './Icon';
 
 export type NewItemInput = {
@@ -14,16 +15,20 @@ export function AddItemForm({ onAdd }: { onAdd: (input: NewItemInput) => Promise
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [note, setNote] = useState('');
-  const [category, setCategory] = useState<Category>('Other');
+  // null means "use the auto guess"; picking from the select overrides it.
+  const [manualCategory, setManualCategory] = useState<Category | null>(null);
   const [showNote, setShowNote] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const guessed = categorize(name);
+  const category = manualCategory ?? guessed;
+  const isAuto = manualCategory === null && name.trim() !== '' && guessed !== 'Other';
 
   const reset = () => {
     setName('');
     setQuantity('1');
     setNote('');
-    setCategory('Other');
+    setManualCategory(null);
     setShowNote(false);
   };
 
@@ -75,14 +80,22 @@ export function AddItemForm({ onAdd }: { onAdd: (input: NewItemInput) => Promise
       </div>
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
-          <label htmlFor="new-item-cat" className="label">
-            Category
-          </label>
+          <div className="flex items-center justify-between">
+            <label htmlFor="new-item-cat" className="label">
+              Category
+            </label>
+            {isAuto ? (
+              <span className="mb-1 inline-flex items-center gap-1 text-[11px] font-semibold text-brand-ink">
+                <Icon name="sparkle" className="h-3 w-3" />
+                Auto
+              </span>
+            ) : null}
+          </div>
           <select
             id="new-item-cat"
             className="field min-h-11 text-sm"
             value={category}
-            onChange={(e) => setCategory(e.target.value as Category)}
+            onChange={(e) => setManualCategory(e.target.value as Category)}
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
