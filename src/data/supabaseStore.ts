@@ -109,7 +109,7 @@ export function createSupabaseStore(url: string, anonKey: string): GroceryStore 
   const ensureChannel = () => {
     if (channel) return;
     channel = client
-      .channel('trolley-changes')
+      .channel('pantry-pals-changes')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'items' },

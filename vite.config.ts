@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icon.svg'],
       manifest: {
-        name: 'Trolley: shared grocery lists',
-        short_name: 'Trolley',
+        name: 'Pantry Pals: shared grocery lists',
+        short_name: 'Pantry Pals',
         description: 'A shared grocery list you and your friends can edit together.',
         theme_color: '#059669',
         background_color: '#f8fafc',

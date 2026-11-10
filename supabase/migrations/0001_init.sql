@@ -1,4 +1,4 @@
--- Trolley: shared grocery lists
+-- Pantry Pals: shared grocery lists
 -- Run this in the Supabase SQL editor (or via the CLI) on a fresh project.
 
 create extension if not exists "pgcrypto";

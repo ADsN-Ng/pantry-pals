@@ -30,7 +30,7 @@ export function LoginPage() {
   return (
     <Layout title="Sign in">
       <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-        <h1 className="text-lg font-semibold text-slate-900">Welcome to Trolley</h1>
+        <h1 className="text-lg font-semibold text-slate-900">Welcome to Pantry Pals</h1>
         <p className="mt-2 text-sm text-slate-600">
           Shared grocery lists that update live while you shop.
         </p>

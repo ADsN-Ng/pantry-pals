@@ -25,7 +25,7 @@ export function Layout({
               🛒
             </span>
             <span className="truncate text-lg font-semibold text-slate-900">
-              {title ?? 'Trolley'}
+              {title ?? 'Pantry Pals'}
             </span>
           </Link>
           {store.mode === 'demo' && (

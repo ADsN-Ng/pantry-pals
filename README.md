@@ -1,4 +1,4 @@
-# Trolley
+# Pantry Pals
 
 A shared grocery list I built so my friends and I can edit the same list live while someone is already in the shop.
 

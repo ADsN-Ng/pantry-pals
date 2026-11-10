@@ -9,8 +9,8 @@ import type {
 import { createId, createToken, nowIso } from '../lib/id';
 import type { CreateItemInput, GroceryStore, UpdateItemInput } from './store';
 
-const STORAGE_KEY = 'trolley.demo.v1';
-const CHANNEL_NAME = 'trolley-demo-sync';
+const STORAGE_KEY = 'pantry-pals.demo.v1';
+const CHANNEL_NAME = 'pantry-pals-demo-sync';
 
 type DemoDb = {
   user: UserProfile;
