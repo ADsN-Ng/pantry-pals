@@ -3,6 +3,7 @@ import type { GroceryItem } from '../types/models';
 import { CATEGORIES } from '../types/models';
 import { CATEGORY_META } from '../lib/categories';
 import { Icon } from './Icon';
+import { useSwipe } from '../hooks/useSwipe';
 
 export type ItemPatch = {
   name: string;
@@ -119,60 +120,114 @@ export function ItemRow({
   }
 
   return (
-    <li
-      className={`card flex animate-pop-in items-center gap-3 p-3 transition ${
-        item.checked ? 'bg-surface-2 shadow-none' : ''
-      }`}
-    >
-      <button
-        type="button"
-        aria-label={item.checked ? `Mark ${item.name} as needed` : `Tick off ${item.name}`}
-        aria-pressed={item.checked}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition active:scale-90 ${
-          item.checked
-            ? 'border-brand-600 bg-brand-600 text-white'
-            : 'border-line bg-surface text-transparent hover:border-brand-500 hover:text-brand-300'
+    <SwipeableItem
+      item={item}
+      onToggle={onToggle}
+      onDelete={onDelete}
+      onEdit={() => setEditing(true)}
+    />
+  );
+}
+
+function SwipeableItem({
+  item,
+  onToggle,
+  onDelete,
+  onEdit,
+}: {
+  item: GroceryItem;
+  onToggle: (item: GroceryItem) => void;
+  onDelete: (item: GroceryItem) => void;
+  onEdit: () => void;
+}) {
+  const { handlers, offset, dragging, armed } = useSwipe({
+    onSwipeRight: () => onToggle(item),
+    onSwipeLeft: () => onDelete(item),
+  });
+
+  return (
+    <li className="relative animate-pop-in overflow-hidden rounded-2xl">
+      <div
+        aria-hidden
+        className={`absolute inset-0 flex items-center justify-between rounded-2xl px-5 text-sm font-bold text-white transition-colors ${
+          offset > 0
+            ? armed
+              ? 'bg-brand-600'
+              : 'bg-brand-400'
+            : offset < 0
+              ? armed
+                ? 'bg-danger'
+                : 'bg-danger/70'
+              : 'bg-transparent'
         }`}
-        onClick={() => onToggle(item)}
       >
-        <Icon name="check" className="h-6 w-6" strokeWidth={3} />
-      </button>
-      <div className="min-w-0 flex-1">
-        <p
-          className={`flex items-baseline gap-2 text-base font-semibold ${
-            item.checked ? 'text-subtle line-through decoration-2' : 'text-ink'
-          }`}
-        >
-          <span className="truncate">{item.name}</span>
-          {item.quantity && item.quantity !== '1' ? (
-            <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-bold text-muted no-underline">
-              × {item.quantity}
-            </span>
-          ) : null}
-        </p>
-        {item.note ? <p className="mt-0.5 truncate text-sm text-muted">{item.note}</p> : null}
-        <p className="mt-0.5 truncate text-xs text-subtle">
-          Added by {item.addedByName}
-          {item.checked && item.checkedByName ? ` · bought by ${item.checkedByName}` : ''}
-        </p>
-      </div>
-      <div className="flex shrink-0">
-        <button
-          type="button"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-subtle hover:bg-surface-2 hover:text-ink"
-          onClick={() => setEditing(true)}
-          aria-label={`Edit ${item.name}`}
-        >
-          <Icon name="pencil" />
-        </button>
-        <button
-          type="button"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-subtle hover:bg-danger-soft hover:text-danger"
-          onClick={() => onDelete(item)}
-          aria-label={`Delete ${item.name}`}
-        >
+        <span className={`flex items-center gap-2 ${offset > 0 ? '' : 'invisible'}`}>
+          <Icon name={item.checked ? 'undo' : 'check'} />
+          {item.checked ? 'Need it' : 'Got it'}
+        </span>
+        <span className={`flex items-center gap-2 ${offset < 0 ? '' : 'invisible'}`}>
+          Remove
           <Icon name="trash" />
+        </span>
+      </div>
+      <div
+        {...handlers}
+        data-testid={`item-${item.id}`}
+        style={{ transform: offset ? `translateX(${offset}px)` : undefined, touchAction: 'pan-y' }}
+        className={`card relative flex select-none items-center gap-3 p-3 ${
+          dragging ? '' : 'transition-transform duration-200'
+        } ${item.checked ? 'bg-surface-2 shadow-none' : ''}`}
+      >
+        <button
+          type="button"
+          aria-label={item.checked ? `Mark ${item.name} as needed` : `Tick off ${item.name}`}
+          aria-pressed={item.checked}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition active:scale-90 ${
+            item.checked
+              ? 'border-brand-600 bg-brand-600 text-white'
+              : 'border-line bg-surface text-transparent hover:border-brand-500 hover:text-brand-300'
+          }`}
+          onClick={() => onToggle(item)}
+        >
+          <Icon name="check" className="h-6 w-6" strokeWidth={3} />
         </button>
+        <div className="min-w-0 flex-1">
+          <p
+            className={`flex items-baseline gap-2 text-base font-semibold ${
+              item.checked ? 'text-subtle line-through decoration-2' : 'text-ink'
+            }`}
+          >
+            <span className="truncate">{item.name}</span>
+            {item.quantity && item.quantity !== '1' ? (
+              <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-bold text-muted no-underline">
+                × {item.quantity}
+              </span>
+            ) : null}
+          </p>
+          {item.note ? <p className="mt-0.5 truncate text-sm text-muted">{item.note}</p> : null}
+          <p className="mt-0.5 truncate text-xs text-subtle">
+            Added by {item.addedByName}
+            {item.checked && item.checkedByName ? ` · bought by ${item.checkedByName}` : ''}
+          </p>
+        </div>
+        <div className="flex shrink-0">
+          <button
+            type="button"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-subtle hover:bg-surface-2 hover:text-ink"
+            onClick={onEdit}
+            aria-label={`Edit ${item.name}`}
+          >
+            <Icon name="pencil" />
+          </button>
+          <button
+            type="button"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-subtle hover:bg-danger-soft hover:text-danger"
+            onClick={() => onDelete(item)}
+            aria-label={`Delete ${item.name}`}
+          >
+            <Icon name="trash" />
+          </button>
+        </div>
       </div>
     </li>
   );

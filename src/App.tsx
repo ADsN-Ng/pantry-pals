@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { StoreProvider, useStoreContext } from './context/StoreContext';
+import { ToastProvider } from './context/ToastContext';
 import { HomePage } from './pages/HomePage';
 import { ListPage } from './pages/ListPage';
 import { InvitePage } from './pages/InvitePage';
@@ -30,27 +31,29 @@ function RequireAuth({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <StoreProvider>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/invite/:listId/:token" element={<InvitePage />} />
-        <Route
-          path="/"
-          element={
-            <RequireAuth>
-              <HomePage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/lists/:listId"
-          element={
-            <RequireAuth>
-              <ListPage />
-            </RequireAuth>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <ToastProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/invite/:listId/:token" element={<InvitePage />} />
+          <Route
+            path="/"
+            element={
+              <RequireAuth>
+                <HomePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/lists/:listId"
+            element={
+              <RequireAuth>
+                <ListPage />
+              </RequireAuth>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ToastProvider>
     </StoreProvider>
   );
 }

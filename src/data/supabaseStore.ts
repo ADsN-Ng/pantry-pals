@@ -266,6 +266,9 @@ export function createSupabaseStore(url: string, anonKey: string): GroceryStore 
           category: input.category ?? 'Other',
           added_by: user.id,
           added_by_name: user.displayName,
+          checked: Boolean(input.checked),
+          checked_by: input.checked ? user.id : null,
+          checked_by_name: input.checked ? user.displayName : null,
         })
         .select('*')
         .single();

@@ -12,6 +12,8 @@ export type CreateItemInput = {
   quantity?: string;
   note?: string;
   category?: Category;
+  /** Restore an item as already ticked, e.g. when undoing a delete. */
+  checked?: boolean;
 };
 
 export type UpdateItemInput = Partial<{

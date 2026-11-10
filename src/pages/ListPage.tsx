@@ -9,11 +9,13 @@ import { CategorySection } from '../components/CategorySection';
 import { MemberAvatars } from '../components/MemberAvatars';
 import { Icon } from '../components/Icon';
 import { useStoreContext } from '../context/StoreContext';
+import { useToast } from '../context/ToastContext';
 import { CATEGORIES, type GroceryItem, type GroceryList, type ListMember } from '../types/models';
 
 export function ListPage() {
   const { listId = '' } = useParams();
   const { store } = useStoreContext();
+  const toast = useToast();
   const [list, setList] = useState<GroceryList | null>(null);
   const [items, setItems] = useState<GroceryItem[]>([]);
   const [members, setMembers] = useState<ListMember[]>([]);
@@ -89,23 +91,54 @@ export function ListPage() {
     );
   }
 
+  const run = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+    }
+    await refresh();
+  };
+
+  const toggleItem = (target: GroceryItem) =>
+    run(async () => {
+      const checked = !target.checked;
+      await store.updateItem(target.id, { checked });
+      if (checked) {
+        toast.show({
+          message: `Ticked off ${target.name}`,
+          actionLabel: 'Undo',
+          onAction: () => run(() => store.updateItem(target.id, { checked: false })),
+        });
+      }
+    });
+
+  const deleteItem = (target: GroceryItem) =>
+    run(async () => {
+      await store.deleteItem(target.id);
+      toast.show({
+        message: `Removed ${target.name}`,
+        actionLabel: 'Undo',
+        onAction: () =>
+          run(() =>
+            store.addItem(target.listId, {
+              name: target.name,
+              quantity: target.quantity,
+              note: target.note,
+              category: target.category,
+              checked: target.checked,
+            }),
+          ),
+      });
+    });
+
   const renderRow = (item: GroceryItem) => (
     <ItemRow
       key={item.id}
       item={item}
-      onToggle={async (target) => {
-        await store.updateItem(target.id, { checked: !target.checked });
-        await refresh();
-      }}
-      onDelete={async (target) => {
-        if (!window.confirm(`Remove “${target.name}”?`)) return;
-        await store.deleteItem(target.id);
-        await refresh();
-      }}
-      onSave={async (target, patch) => {
-        await store.updateItem(target.id, patch);
-        await refresh();
-      }}
+      onToggle={toggleItem}
+      onDelete={deleteItem}
+      onSave={(target, patch) => run(() => store.updateItem(target.id, patch))}
     />
   );
 
