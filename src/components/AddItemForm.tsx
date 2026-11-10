@@ -3,6 +3,7 @@ import { CATEGORIES, type Category } from '../types/models';
 import { CATEGORY_META } from '../lib/categories';
 import { categorize } from '../lib/categorize';
 import { Icon } from './Icon';
+import { QuantityStepper } from './QuantityStepper';
 
 export type NewItemInput = {
   name: string;
@@ -104,17 +105,11 @@ export function AddItemForm({ onAdd }: { onAdd: (input: NewItemInput) => Promise
             ))}
           </select>
         </div>
-        <div className="w-24 shrink-0">
+        <div className="shrink-0">
           <label htmlFor="new-item-qty" className="label">
             Qty
           </label>
-          <input
-            id="new-item-qty"
-            className="field min-h-11 text-sm"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            inputMode="text"
-          />
+          <QuantityStepper value={quantity} onChange={setQuantity} inputId="new-item-qty" />
         </div>
         <button
           type="button"

@@ -76,3 +76,74 @@ describe('auto-categorise in the add form', () => {
     expect(category.value).toBe('Other');
   });
 });
+
+describe('list extras', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setStoreForTests(createDemoStore());
+  });
+
+  async function openList() {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+    await user.click(await screen.findByRole('link', { name: /open list/i }));
+    await screen.findByText('Bananas');
+    return user;
+  }
+
+  it('shows progress, clears ticked items with undo, and offers them as usuals', async () => {
+    const user = await openList();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '0 of 2 ticked');
+
+    await user.click(screen.getByRole('button', { name: /tick off bananas/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 2 ticked'),
+    );
+
+    expect(screen.queryByRole('button', { name: /add bananas again/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /clear ticked/i }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /mark bananas as needed/i }),
+      ).not.toBeInTheDocument(),
+    );
+
+    const usual = await screen.findByRole('button', { name: /add bananas again/i });
+    await user.click(usual);
+    expect(await screen.findByRole('button', { name: /tick off bananas/i })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /add bananas again/i })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('undo after clearing brings the ticked items back', async () => {
+    const user = await openList();
+    await user.click(screen.getByRole('button', { name: /tick off bananas/i }));
+    await screen.findByRole('button', { name: /mark bananas as needed/i });
+    await user.click(screen.getByRole('button', { name: /clear ticked/i }));
+    await user.click(await screen.findByRole('button', { name: /undo/i }));
+    expect(
+      await screen.findByRole('button', { name: /mark bananas as needed/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('steps an item quantity up and down', async () => {
+    const user = await openList();
+    await user.click(screen.getByRole('button', { name: /more of oat milk/i }));
+    expect(await screen.findByLabelText(/quantity of oat milk: 3/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /fewer of oat milk/i }));
+    expect(await screen.findByLabelText(/quantity of oat milk: 2/i)).toBeInTheDocument();
+  });
+
+  it('steps the quantity in the add form', async () => {
+    const user = await openList();
+    const qty = screen.getByLabelText<HTMLInputElement>(/^qty$/i);
+    await user.click(screen.getByRole('button', { name: /^more$/i }));
+    expect(qty.value).toBe('2');
+  });
+});

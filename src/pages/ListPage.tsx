@@ -18,6 +18,9 @@ import {
   type ListMember,
 } from '../types/models';
 import { ActivityFeed } from '../components/ActivityFeed';
+import { ProgressBar } from '../components/ProgressBar';
+import { UsualsBar } from '../components/UsualsBar';
+import { computeUsuals, type Usual } from '../lib/usuals';
 import { ActivityUnavailableError } from '../data/store';
 
 export function ListPage() {
@@ -82,6 +85,8 @@ export function ListPage() {
     })).filter((group) => group.items.length > 0);
     return { byCategory, done };
   }, [items]);
+
+  const usuals = useMemo(() => computeUsuals(activity, items), [activity, items]);
 
   const inviteUrl =
     list && typeof window !== 'undefined'
@@ -164,12 +169,54 @@ export function ListPage() {
       });
     });
 
+  const setQuantity = (target: GroceryItem, quantity: string) =>
+    run(() => {
+      patchLocal(target.id, { quantity });
+      return store.updateItem(target.id, { quantity });
+    });
+
+  const addUsual = (usual: Usual) =>
+    run(async () => {
+      const created = await store.addItem(listId, { name: usual.name, category: usual.category });
+      setItems((prev) => (prev.some((i) => i.id === created.id) ? prev : [...prev, created]));
+      toast.show({
+        message: `Added ${usual.name}`,
+        actionLabel: 'Undo',
+        onAction: () => run(() => store.deleteItem(created.id)),
+      });
+    });
+
+  const clearTicked = () =>
+    run(async () => {
+      const ticked = items.filter((i) => i.checked);
+      if (ticked.length === 0) return;
+      setItems((prev) => prev.filter((i) => !i.checked));
+      for (const item of ticked) await store.deleteItem(item.id);
+      toast.show({
+        message: `Cleared ${ticked.length} ticked item${ticked.length === 1 ? '' : 's'}`,
+        actionLabel: 'Undo',
+        onAction: () =>
+          run(async () => {
+            for (const item of ticked) {
+              await store.addItem(item.listId, {
+                name: item.name,
+                quantity: item.quantity,
+                note: item.note,
+                category: item.category,
+                checked: true,
+              });
+            }
+          }),
+      });
+    });
+
   const renderRow = (item: GroceryItem) => (
     <ItemRow
       key={item.id}
       item={item}
       onToggle={toggleItem}
       onDelete={deleteItem}
+      onQuantity={setQuantity}
       onSave={(target, patch) =>
         run(() => {
           patchLocal(target.id, patch);
@@ -204,6 +251,7 @@ export function ListPage() {
           </div>
           <MemberAvatars members={members} />
         </div>
+        {items.length > 0 ? <ProgressBar done={grouped.done.length} total={items.length} /> : null}
         <button
           type="button"
           className="btn-secondary mt-3 w-full"
@@ -257,6 +305,7 @@ export function ListPage() {
         </div>
       ) : (
         <div role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+          <UsualsBar usuals={usuals} onAdd={addUsual} />
           {items.length === 0 ? (
             <EmptyState
               emoji="🛒"
@@ -277,18 +326,24 @@ export function ListPage() {
 
               {grouped.done.length > 0 ? (
                 <section aria-labelledby="bought-heading">
-                  <h2
-                    id="bought-heading"
-                    className="mb-2 flex items-center gap-2 px-1 text-sm font-bold text-subtle"
-                  >
-                    <span
-                      aria-hidden
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-base"
+                  <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                    <h2
+                      id="bought-heading"
+                      className="flex items-center gap-2 text-sm font-bold text-subtle"
                     >
-                      ✅
-                    </span>
-                    Bought ({grouped.done.length})
-                  </h2>
+                      <span
+                        aria-hidden
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-base"
+                      >
+                        ✅
+                      </span>
+                      Bought ({grouped.done.length})
+                    </h2>
+                    <button type="button" className="btn-ghost min-h-11 px-3" onClick={clearTicked}>
+                      <Icon name="sweep" className="h-4 w-4" />
+                      Clear ticked
+                    </button>
+                  </div>
                   <ul className="space-y-2">{grouped.done.map(renderRow)}</ul>
                 </section>
               ) : null}

@@ -4,6 +4,8 @@ import { CATEGORIES } from '../types/models';
 import { CATEGORY_META } from '../lib/categories';
 import { Icon } from './Icon';
 import { useSwipe } from '../hooks/useSwipe';
+import { canStepQuantity } from '../lib/quantity';
+import { QuantityStepper } from './QuantityStepper';
 
 export type ItemPatch = {
   name: string;
@@ -17,11 +19,13 @@ export function ItemRow({
   onToggle,
   onDelete,
   onSave,
+  onQuantity,
 }: {
   item: GroceryItem;
   onToggle: (item: GroceryItem) => void;
   onDelete: (item: GroceryItem) => void;
   onSave: (item: GroceryItem, patch: ItemPatch) => void;
+  onQuantity?: (item: GroceryItem, quantity: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(item.name);
@@ -125,6 +129,7 @@ export function ItemRow({
       onToggle={onToggle}
       onDelete={onDelete}
       onEdit={() => setEditing(true)}
+      onQuantity={onQuantity}
     />
   );
 }
@@ -134,12 +139,15 @@ function SwipeableItem({
   onToggle,
   onDelete,
   onEdit,
+  onQuantity,
 }: {
   item: GroceryItem;
   onToggle: (item: GroceryItem) => void;
   onDelete: (item: GroceryItem) => void;
   onEdit: () => void;
+  onQuantity?: (item: GroceryItem, quantity: string) => void;
 }) {
+  const showStepper = Boolean(onQuantity) && !item.checked && canStepQuantity(item.quantity);
   const { handlers, offset, dragging, armed } = useSwipe({
     onSwipeRight: () => onToggle(item),
     onSwipeLeft: () => onDelete(item),
@@ -198,19 +206,29 @@ function SwipeableItem({
             }`}
           >
             <span className="truncate">{item.name}</span>
-            {item.quantity && item.quantity !== '1' ? (
+            {!showStepper && item.quantity && item.quantity !== '1' ? (
               <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-bold text-muted no-underline">
                 × {item.quantity}
               </span>
             ) : null}
           </p>
           {item.note ? <p className="mt-0.5 truncate text-sm text-muted">{item.note}</p> : null}
-          <p className="mt-0.5 truncate text-xs text-subtle">
-            Added by {item.addedByName}
-            {item.checked && item.checkedByName ? ` · bought by ${item.checkedByName}` : ''}
-          </p>
+          <div className="mt-1 flex items-center gap-2">
+            {showStepper ? (
+              <QuantityStepper
+                size="sm"
+                value={item.quantity || '1'}
+                itemName={item.name}
+                onChange={(next) => onQuantity?.(item, next)}
+              />
+            ) : null}
+            <p className="min-w-0 truncate text-xs text-subtle">
+              Added by {item.addedByName}
+              {item.checked && item.checkedByName ? ` · bought by ${item.checkedByName}` : ''}
+            </p>
+          </div>
         </div>
-        <div className="flex shrink-0">
+        <div className={`flex shrink-0 ${showStepper || item.note ? 'flex-col' : ''}`}>
           <button
             type="button"
             className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-subtle hover:bg-surface-2 hover:text-ink"
