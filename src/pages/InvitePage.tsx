@@ -45,9 +45,12 @@ export function InvitePage() {
   if (!user) {
     return (
       <Layout title="Join a list">
-        <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <h1 className="text-lg font-semibold text-slate-900">You&apos;re invited</h1>
-          <p className="mt-2 text-sm text-slate-600">
+        <section className="card animate-pop-in p-6">
+          <p aria-hidden className="mb-3 text-5xl">
+            💌
+          </p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink">You&apos;re invited</h1>
+          <p className="mt-2 text-sm text-muted">
             Sign in to join this shared grocery list.
             {store.mode === 'demo'
               ? ' Demo mode signs you in locally, no email needed.'
@@ -72,29 +75,36 @@ export function InvitePage() {
             }}
           >
             <div>
-              <label htmlFor="invite-email" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="invite-email" className="label">
                 Email
               </label>
               <input
                 id="invite-email"
                 type="email"
                 required={store.mode !== 'demo'}
-                className="min-h-11 w-full rounded-xl border border-slate-300 px-3"
+                className="field"
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
-            <button
-              type="submit"
-              className="min-h-11 w-full rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white"
-            >
+            <button type="submit" className="btn-primary w-full">
               {store.mode === 'demo' ? 'Continue' : 'Send magic link'}
             </button>
           </form>
-          {message ? <p className="mt-3 text-sm text-emerald-700">{message}</p> : null}
+          {message ? (
+            <p
+              className="mt-3 rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand-ink"
+              role="status"
+            >
+              {message}
+            </p>
+          ) : null}
           {error ? (
-            <p className="mt-3 text-sm text-rose-600" role="alert">
+            <p
+              className="mt-3 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger"
+              role="alert"
+            >
               {error}
             </p>
           ) : null}
@@ -105,16 +115,13 @@ export function InvitePage() {
 
   return (
     <Layout title="Invite">
-      <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+      <div className="card animate-pop-in p-6">
         {error ? (
           <>
-            <p className="text-sm text-rose-600" role="alert">
+            <p className="text-sm text-danger" role="alert">
               {error}
             </p>
-            <Link
-              to="/"
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white no-underline"
-            >
+            <Link to="/" className="btn-primary mt-4">
               Back to my lists
             </Link>
           </>

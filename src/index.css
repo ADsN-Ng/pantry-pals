@@ -1,36 +1,161 @@
 @import 'tailwindcss';
 
-:root {
-  color-scheme: light;
-  font-family:
-    'Inter',
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
+/*
+ * Design tokens. Semantic colours are CSS variables so dark mode is a single
+ * override below, instead of a `dark:` class on every element.
+ */
+@theme {
+  --font-sans:
+    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
     sans-serif;
+
+  --color-brand-50: #ecfdf3;
+  --color-brand-100: #d1fadf;
+  --color-brand-200: #a6f4c5;
+  --color-brand-300: #6ce9a6;
+  --color-brand-400: #32d583;
+  --color-brand-500: #12b76a;
+  --color-brand-600: #039855;
+  --color-brand-700: #027a48;
+  --color-brand-800: #05603a;
+  --color-brand-900: #054f31;
+
+  --color-sun-400: #fdb022;
+  --color-sun-500: #f79009;
+
+  --color-canvas: #f6f7f2;
+  --color-surface: #ffffff;
+  --color-surface-2: #f2f4ee;
+  --color-ink: #14201a;
+  --color-muted: #4b5a52;
+  --color-subtle: #66756d;
+  --color-line: #dfe4dc;
+  --color-brand-soft: #e6f6ec;
+  --color-brand-ink: #05603a;
+  --color-danger: #c4320a;
+  --color-danger-soft: #fef3f2;
+  --color-warn: #b54708;
+
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 4px 16px -6px rgb(16 24 20 / 0.1);
+  --shadow-bar: 0 -8px 24px -12px rgb(16 24 20 / 0.25);
+
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100dvh;
-  background: #f8fafc;
-  color: #0f172a;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #0d1411;
+    --color-surface: #16201b;
+    --color-surface-2: #1d2a23;
+    --color-ink: #eef3ef;
+    --color-muted: #b4c2ba;
+    --color-subtle: #93a39a;
+    --color-line: #2b3a32;
+    --color-brand-soft: #123524;
+    --color-brand-ink: #8ef0b8;
+    --color-danger: #ff8a6b;
+    --color-danger-soft: #3a1a14;
+    --color-warn: #fdb022;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px -8px rgb(0 0 0 / 0.6);
+  }
 }
 
-#root {
-  min-height: 100dvh;
+@layer base {
+  :root {
+    color-scheme: light dark;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  ::placeholder {
+    color: var(--color-subtle);
+    opacity: 1;
+  }
+
+  *:focus-visible {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-*:focus-visible {
-  outline: 2px solid #059669;
-  outline-offset: 2px;
+@utility field {
+  @apply min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink transition-colors outline-none focus-visible:border-brand-500;
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold no-underline transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+  @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+}
+
+@utility btn-secondary {
+  @apply btn bg-surface-2 text-ink hover:bg-line;
+}
+
+@utility btn-ghost {
+  @apply btn text-muted hover:bg-surface-2 hover:text-ink;
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-surface shadow-card;
+}
+
+@utility label {
+  @apply mb-1 block text-xs font-semibold tracking-wide text-muted;
 }

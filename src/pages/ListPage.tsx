@@ -5,6 +5,9 @@ import { LoadingState } from '../components/LoadingState';
 import { EmptyState } from '../components/EmptyState';
 import { ItemRow } from '../components/ItemRow';
 import { AddItemForm } from '../components/AddItemForm';
+import { CategorySection } from '../components/CategorySection';
+import { MemberAvatars } from '../components/MemberAvatars';
+import { Icon } from '../components/Icon';
 import { useStoreContext } from '../context/StoreContext';
 import { CATEGORIES, type GroceryItem, type GroceryList, type ListMember } from '../types/models';
 
@@ -71,15 +74,13 @@ export function ListPage() {
 
   if (!list) {
     return (
-      <Layout>
+      <Layout backTo="/">
         <EmptyState
+          emoji="🔍"
           title="List not found"
           description="You might need an invite link, or the list was deleted."
           action={
-            <Link
-              to="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white no-underline"
-            >
+            <Link to="/" className="btn-primary">
               Back to my lists
             </Link>
           }
@@ -88,124 +89,107 @@ export function ListPage() {
     );
   }
 
+  const renderRow = (item: GroceryItem) => (
+    <ItemRow
+      key={item.id}
+      item={item}
+      onToggle={async (target) => {
+        await store.updateItem(target.id, { checked: !target.checked });
+        await refresh();
+      }}
+      onDelete={async (target) => {
+        if (!window.confirm(`Remove “${target.name}”?`)) return;
+        await store.deleteItem(target.id);
+        await refresh();
+      }}
+      onSave={async (target, patch) => {
+        await store.updateItem(target.id, patch);
+        await refresh();
+      }}
+    />
+  );
+
   return (
     <Layout
       title={list.name}
-      actions={
-        <Link
-          to="/"
-          className="min-h-11 rounded-xl px-3 text-sm font-medium text-slate-600 no-underline hover:bg-slate-100"
-        >
-          Lists
-        </Link>
-      }
-    >
-      <section className="mb-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-lg font-semibold text-slate-900">{list.name}</h1>
-            <p className="mt-1 text-xs text-slate-500">
-              {members.length} member{members.length === 1 ? '' : 's'}
-              {members.length > 0
-                ? ` · ${members.map((m) => m.displayName).join(', ')}`
-                : ''}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="min-h-11 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(inviteUrl);
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 2000);
-              } catch {
-                window.prompt('Copy this invite link', inviteUrl);
-              }
-            }}
-          >
-            {copied ? 'Copied!' : 'Copy invite link'}
-          </button>
-        </div>
-      </section>
-
-      {error ? (
-        <p className="mb-4 text-sm text-rose-600" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      <div className="mb-5">
+      backTo="/"
+      bottomBar={
         <AddItemForm
           onAdd={async (input) => {
             await store.addItem(list.id, input);
             await refresh();
           }}
         />
-      </div>
+      }
+    >
+      <section className="card mb-5 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-extrabold tracking-tight text-ink">{list.name}</h1>
+            <p className="mt-0.5 text-xs text-subtle">
+              {members.length} member{members.length === 1 ? '' : 's'}
+              {members.length > 0 ? ` · ${members.map((m) => m.displayName).join(', ')}` : ''}
+            </p>
+          </div>
+          <MemberAvatars members={members} />
+        </div>
+        <button
+          type="button"
+          className="btn-secondary mt-3 w-full"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(inviteUrl);
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 2000);
+            } catch {
+              window.prompt('Copy this invite link', inviteUrl);
+            }
+          }}
+        >
+          <Icon name={copied ? 'check' : 'share'} />
+          <span aria-live="polite">{copied ? 'Copied!' : 'Copy invite link'}</span>
+        </button>
+      </section>
+
+      {error ? (
+        <p className="mb-4 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       {items.length === 0 ? (
         <EmptyState
+          emoji="🛒"
           title="List is empty"
-          description="Add milk, eggs, or whatever you need. Friends will see updates live."
+          description="Add milk, eggs, or whatever you need below. Your pals will see updates live."
         />
       ) : (
         <div className="space-y-6">
           {grouped.byCategory.map((group) => (
-            <section key={group.category}>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {group.category}
-              </h2>
-              <ul className="space-y-2">
-                {group.items.map((item) => (
-                  <ItemRow
-                    key={item.id}
-                    item={item}
-                    onToggle={async (target) => {
-                      await store.updateItem(target.id, { checked: !target.checked });
-                      await refresh();
-                    }}
-                    onDelete={async (target) => {
-                      if (!window.confirm(`Remove “${target.name}”?`)) return;
-                      await store.deleteItem(target.id);
-                      await refresh();
-                    }}
-                    onSave={async (target, patch) => {
-                      await store.updateItem(target.id, patch);
-                      await refresh();
-                    }}
-                  />
-                ))}
-              </ul>
-            </section>
+            <CategorySection
+              key={group.category}
+              category={group.category}
+              count={group.items.length}
+            >
+              {group.items.map(renderRow)}
+            </CategorySection>
           ))}
 
           {grouped.done.length > 0 ? (
-            <section>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <section aria-labelledby="bought-heading">
+              <h2
+                id="bought-heading"
+                className="mb-2 flex items-center gap-2 px-1 text-sm font-bold text-subtle"
+              >
+                <span
+                  aria-hidden
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-base"
+                >
+                  ✅
+                </span>
                 Bought ({grouped.done.length})
               </h2>
-              <ul className="space-y-2">
-                {grouped.done.map((item) => (
-                  <ItemRow
-                    key={item.id}
-                    item={item}
-                    onToggle={async (target) => {
-                      await store.updateItem(target.id, { checked: !target.checked });
-                      await refresh();
-                    }}
-                    onDelete={async (target) => {
-                      if (!window.confirm(`Remove “${target.name}”?`)) return;
-                      await store.deleteItem(target.id);
-                      await refresh();
-                    }}
-                    onSave={async (target, patch) => {
-                      await store.updateItem(target.id, patch);
-                      await refresh();
-                    }}
-                  />
-                ))}
-              </ul>
+              <ul className="space-y-2">{grouped.done.map(renderRow)}</ul>
             </section>
           ) : null}
         </div>

@@ -178,8 +178,7 @@ export function createDemoStore(): GroceryStore {
       });
       notifyAuth(user);
       return {
-        message:
-          'Demo mode: signed you in locally. Add Supabase env vars for real magic links.',
+        message: 'Demo mode: signed you in locally. Add Supabase env vars for real magic links.',
       };
     },
 

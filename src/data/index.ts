@@ -16,8 +16,7 @@ export function getStore(): GroceryStore {
   if (singleton) return singleton;
   const url = import.meta.env.VITE_SUPABASE_URL?.trim();
   const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
-  singleton =
-    url && key ? createSupabaseStore(url, key) : createDemoStore();
+  singleton = url && key ? createSupabaseStore(url, key) : createDemoStore();
   return singleton;
 }
 

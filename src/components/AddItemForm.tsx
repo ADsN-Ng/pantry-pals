@@ -1,36 +1,44 @@
 import { useState } from 'react';
 import { CATEGORIES, type Category } from '../types/models';
+import { CATEGORY_META } from '../lib/categories';
+import { Icon } from './Icon';
 
-export function AddItemForm({
-  onAdd,
-}: {
-  onAdd: (input: {
-    name: string;
-    quantity: string;
-    note: string;
-    category: Category;
-  }) => Promise<void> | void;
-}) {
+export type NewItemInput = {
+  name: string;
+  quantity: string;
+  note: string;
+  category: Category;
+};
+
+export function AddItemForm({ onAdd }: { onAdd: (input: NewItemInput) => Promise<void> | void }) {
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [note, setNote] = useState('');
   const [category, setCategory] = useState<Category>('Other');
+  const [showNote, setShowNote] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const reset = () => {
+    setName('');
+    setQuantity('1');
+    setNote('');
+    setCategory('Other');
+    setShowNote(false);
+  };
+
   return (
     <form
-      className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
+      aria-labelledby="add-item-heading"
+      className="space-y-2"
       onSubmit={async (event) => {
         event.preventDefault();
+        if (!name.trim()) return;
         setBusy(true);
         setError(null);
         try {
           await onAdd({ name, quantity, note, category });
-          setName('');
-          setQuantity('1');
-          setNote('');
-          setCategory('Other');
+          reset();
         } catch (err) {
           setError(err instanceof Error ? err.message : 'Could not add item');
         } finally {
@@ -38,75 +46,92 @@ export function AddItemForm({
         }
       }}
     >
-      <p className="text-sm font-semibold text-slate-900">Add an item</p>
-      <div>
-        <label htmlFor="new-item-name" className="mb-1 block text-xs font-medium text-slate-600">
+      <h2 id="add-item-heading" className="sr-only">
+        Add an item
+      </h2>
+      <div className="flex gap-2">
+        <label htmlFor="new-item-name" className="sr-only">
           Name
         </label>
         <input
           id="new-item-name"
-          className="min-h-11 w-full rounded-xl border border-slate-300 px-3"
-          placeholder="Milk, eggs, bread…"
+          className="field flex-1"
+          placeholder="Add milk, eggs, bread…"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
           autoComplete="off"
+          enterKeyHint="done"
         />
+        <button
+          type="submit"
+          disabled={busy || !name.trim()}
+          className="btn-primary w-12 px-0 sm:w-auto sm:px-4"
+          aria-label="Add to list"
+        >
+          <Icon name="plus" className="h-6 w-6" />
+          <span className="hidden sm:inline">{busy ? 'Adding…' : 'Add'}</span>
+        </button>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor="new-item-qty" className="mb-1 block text-xs font-medium text-slate-600">
-            Qty
-          </label>
-          <input
-            id="new-item-qty"
-            className="min-h-11 w-full rounded-xl border border-slate-300 px-3"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-          />
-        </div>
-        <div>
-          <label htmlFor="new-item-cat" className="mb-1 block text-xs font-medium text-slate-600">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <label htmlFor="new-item-cat" className="label">
             Category
           </label>
           <select
             id="new-item-cat"
-            className="min-h-11 w-full rounded-xl border border-slate-300 px-3"
+            className="field min-h-11 text-sm"
             value={category}
             onChange={(e) => setCategory(e.target.value as Category)}
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {CATEGORY_META[c].emoji} {c}
               </option>
             ))}
           </select>
         </div>
+        <div className="w-24 shrink-0">
+          <label htmlFor="new-item-qty" className="label">
+            Qty
+          </label>
+          <input
+            id="new-item-qty"
+            className="field min-h-11 text-sm"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            inputMode="text"
+          />
+        </div>
+        <button
+          type="button"
+          className="btn-ghost min-h-11 shrink-0 px-3"
+          aria-expanded={showNote}
+          aria-controls="new-item-note-wrap"
+          onClick={() => setShowNote((v) => !v)}
+        >
+          {showNote ? 'Hide note' : '+ Note'}
+        </button>
       </div>
-      <div>
-        <label htmlFor="new-item-note" className="mb-1 block text-xs font-medium text-slate-600">
-          Note
-        </label>
-        <input
-          id="new-item-note"
-          className="min-h-11 w-full rounded-xl border border-slate-300 px-3"
-          placeholder="Optional, e.g. oat please"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </div>
+      {showNote ? (
+        <div id="new-item-note-wrap" className="animate-slide-up">
+          <label htmlFor="new-item-note" className="label">
+            Note
+          </label>
+          <input
+            id="new-item-note"
+            className="field min-h-11 text-sm"
+            placeholder="Optional, e.g. the barista one"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </div>
+      ) : null}
       {error ? (
-        <p className="text-sm text-rose-600" role="alert">
+        <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={busy}
-        className="min-h-11 w-full rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-60"
-      >
-        {busy ? 'Adding…' : 'Add to list'}
-      </button>
     </form>
   );
 }

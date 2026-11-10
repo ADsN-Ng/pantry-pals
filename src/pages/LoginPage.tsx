@@ -29,9 +29,12 @@ export function LoginPage() {
 
   return (
     <Layout title="Sign in">
-      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-        <h1 className="text-lg font-semibold text-slate-900">Welcome to Pantry Pals</h1>
-        <p className="mt-2 text-sm text-slate-600">
+      <section className="card animate-pop-in p-6">
+        <p aria-hidden className="mb-3 text-5xl">
+          🧺
+        </p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Welcome to Pantry Pals</h1>
+        <p className="mt-2 text-sm text-muted">
           Shared grocery lists that update live while you shop.
         </p>
         <form
@@ -56,30 +59,37 @@ export function LoginPage() {
           }}
         >
           <div>
-            <label htmlFor="login-email" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="login-email" className="label">
               {store.mode === 'demo' ? 'Display name or email' : 'Email'}
             </label>
             <input
               id="login-email"
               type={store.mode === 'demo' ? 'text' : 'email'}
-              className="min-h-11 w-full rounded-xl border border-slate-300 px-3"
+              className="field"
               placeholder={store.mode === 'demo' ? 'You' : 'you@example.com'}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required={store.mode !== 'demo'}
             />
           </div>
-          <button
-            type="submit"
-            disabled={busy}
-            className="min-h-11 w-full rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-60"
-          >
-            {busy ? 'Working…' : store.mode === 'demo' ? 'Continue in demo mode' : 'Send magic link'}
+          <button type="submit" disabled={busy} className="btn-primary w-full">
+            {busy
+              ? 'Working…'
+              : store.mode === 'demo'
+                ? 'Continue in demo mode'
+                : 'Send magic link'}
           </button>
         </form>
-        {message ? <p className="mt-3 text-sm text-emerald-700">{message}</p> : null}
+        {message ? (
+          <p
+            className="mt-3 rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand-ink"
+            role="status"
+          >
+            {message}
+          </p>
+        ) : null}
         {error ? (
-          <p className="mt-3 text-sm text-rose-600" role="alert">
+          <p className="mt-3 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
             {error}
           </p>
         ) : null}

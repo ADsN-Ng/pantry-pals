@@ -5,6 +5,7 @@ import { EmptyState } from '../components/EmptyState';
 import { LoadingState } from '../components/LoadingState';
 import { useStoreContext } from '../context/StoreContext';
 import type { GroceryList } from '../types/models';
+import { Icon } from '../components/Icon';
 
 export function HomePage() {
   const { store, user, authLoading } = useStoreContext();
@@ -43,18 +44,24 @@ export function HomePage() {
 
   return (
     <Layout>
-      <section className="mb-5 rounded-2xl bg-emerald-600 px-5 py-5 text-white shadow-sm">
-        <h1 className="text-xl font-semibold">My lists</h1>
-        <p className="mt-1 text-sm text-emerald-50">
-          Share a list with friends and tick things off together in the shop.
+      <section className="relative mb-5 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 px-5 py-6 text-white shadow-card">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-4 -top-6 text-8xl opacity-20"
+        >
+          🥕
+        </span>
+        <p className="text-sm font-semibold text-brand-100">
+          {user ? `G'day, ${user.displayName}` : "G'day"} 👋
         </p>
-        {user ? (
-          <p className="mt-3 text-xs text-emerald-100">Signed in as {user.displayName}</p>
-        ) : null}
+        <h1 className="mt-1 text-2xl font-extrabold tracking-tight">My lists</h1>
+        <p className="mt-1 max-w-xs text-sm text-brand-50">
+          Share a list with your pals and tick things off together in the shop.
+        </p>
       </section>
 
       <form
-        className="mb-5 flex gap-2"
+        className="card mb-6 flex gap-2 p-2"
         onSubmit={async (event) => {
           event.preventDefault();
           if (!newName.trim()) return;
@@ -76,28 +83,26 @@ export function HomePage() {
         </label>
         <input
           id="new-list-name"
-          className="min-h-12 flex-1 rounded-xl border border-slate-300 bg-white px-3"
-          placeholder="New list name"
+          className="field flex-1 border-transparent bg-transparent"
+          placeholder="New list, e.g. Weekend BBQ"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
         />
-        <button
-          type="submit"
-          disabled={creating}
-          className="min-h-12 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-60"
-        >
-          {creating ? '…' : 'Create'}
+        <button type="submit" disabled={creating} className="btn-primary">
+          <Icon name="plus" />
+          {creating ? 'Creating…' : 'Create'}
         </button>
       </form>
 
       {error ? (
-        <p className="mb-4 text-sm text-rose-600" role="alert">
+        <p className="mb-4 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
 
       {lists.length === 0 ? (
         <EmptyState
+          emoji="📝"
           title="No lists yet"
           description="Create one above, then invite a friend with the share link."
         />

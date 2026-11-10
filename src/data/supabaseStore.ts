@@ -83,17 +83,13 @@ function mapItem(row: DbItem): GroceryItem {
   };
 }
 
-async function profileFromSession(
-  client: SupabaseClient,
-): Promise<UserProfile | null> {
+async function profileFromSession(client: SupabaseClient): Promise<UserProfile | null> {
   const { data } = await client.auth.getUser();
   const user = data.user;
   if (!user) return null;
   const email = user.email ?? 'unknown@example.com';
   const displayName =
-    (user.user_metadata?.display_name as string | undefined) ||
-    email.split('@')[0] ||
-    'Friend';
+    (user.user_metadata?.display_name as string | undefined) || email.split('@')[0] || 'Friend';
   return { id: user.id, email, displayName };
 }
 
@@ -110,18 +106,12 @@ export function createSupabaseStore(url: string, anonKey: string): GroceryStore 
     if (channel) return;
     channel = client
       .channel('pantry-pals-changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'items' },
-        (payload) => {
-          const row = (payload.new ?? payload.old) as Partial<DbItem> | null;
-          if (row?.list_id) notify({ type: 'items', listId: row.list_id });
-        },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'lists' },
-        () => notify({ type: 'lists' }),
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'items' }, (payload) => {
+        const row = (payload.new ?? payload.old) as Partial<DbItem> | null;
+        if (row?.list_id) notify({ type: 'items', listId: row.list_id });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'lists' }, () =>
+        notify({ type: 'lists' }),
       )
       .on(
         'postgres_changes',
@@ -220,11 +210,7 @@ export function createSupabaseStore(url: string, anonKey: string): GroceryStore 
     },
 
     async getList(listId: string) {
-      const { data, error } = await client
-        .from('lists')
-        .select('*')
-        .eq('id', listId)
-        .maybeSingle();
+      const { data, error } = await client.from('lists').select('*').eq('id', listId).maybeSingle();
       if (error) throw error;
       return data ? mapList(data as DbList) : null;
     },
@@ -285,10 +271,7 @@ export function createSupabaseStore(url: string, anonKey: string): GroceryStore 
         .single();
       if (error) throw error;
 
-      await client
-        .from('lists')
-        .update({ updated_at: new Date().toISOString() })
-        .eq('id', listId);
+      await client.from('lists').update({ updated_at: new Date().toISOString() }).eq('id', listId);
 
       return mapItem(data as DbItem);
     },

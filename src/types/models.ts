@@ -1,13 +1,5 @@
 export type Category =
-  | 'Produce'
-  | 'Dairy'
-  | 'Bakery'
-  | 'Meat'
-  | 'Pantry'
-  | 'Frozen'
-  | 'Drinks'
-  | 'Household'
-  | 'Other';
+  'Produce' | 'Dairy' | 'Bakery' | 'Meat' | 'Pantry' | 'Frozen' | 'Drinks' | 'Household' | 'Other';
 
 export const CATEGORIES: Category[] = [
   'Produce',
@@ -62,6 +54,4 @@ export type GroceryItem = {
 };
 
 export type ListChangeEvent =
-  | { type: 'lists' }
-  | { type: 'items'; listId: string }
-  | { type: 'members'; listId: string };
+  { type: 'lists' } | { type: 'items'; listId: string } | { type: 'members'; listId: string };
