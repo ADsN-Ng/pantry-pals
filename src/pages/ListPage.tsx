@@ -10,7 +10,15 @@ import { MemberAvatars } from '../components/MemberAvatars';
 import { Icon } from '../components/Icon';
 import { useStoreContext } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
-import { CATEGORIES, type GroceryItem, type GroceryList, type ListMember } from '../types/models';
+import {
+  CATEGORIES,
+  type ActivityEvent,
+  type GroceryItem,
+  type GroceryList,
+  type ListMember,
+} from '../types/models';
+import { ActivityFeed } from '../components/ActivityFeed';
+import { ActivityUnavailableError } from '../data/store';
 
 export function ListPage() {
   const { listId = '' } = useParams();
@@ -22,6 +30,9 @@ export function ListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [tab, setTab] = useState<'items' | 'activity'>('items');
+  const [activity, setActivity] = useState<ActivityEvent[]>([]);
+  const [activityNote, setActivityNote] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!listId) return;
@@ -35,6 +46,17 @@ export function ListPage() {
       setList(nextList);
       setItems(nextItems);
       setMembers(nextMembers);
+      // The feed is optional: a missing migration shouldn't break the list.
+      try {
+        setActivity(await store.listActivity(listId, 50));
+        setActivityNote(null);
+      } catch (err) {
+        setActivityNote(
+          err instanceof ActivityUnavailableError
+            ? 'The activity feed is not set up on the server yet. Run supabase/migrations/0002_activity.sql to turn it on.'
+            : 'Activity could not be loaded right now.',
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load list');
     } finally {
@@ -206,41 +228,72 @@ export function ListPage() {
         </p>
       ) : null}
 
-      {items.length === 0 ? (
-        <EmptyState
-          emoji="🛒"
-          title="List is empty"
-          description="Add milk, eggs, or whatever you need below. Your pals will see updates live."
-        />
-      ) : (
-        <div className="space-y-6">
-          {grouped.byCategory.map((group) => (
-            <CategorySection
-              key={group.category}
-              category={group.category}
-              count={group.items.length}
-            >
-              {group.items.map(renderRow)}
-            </CategorySection>
-          ))}
+      <div
+        role="tablist"
+        aria-label="List view"
+        className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1"
+      >
+        {(['items', 'activity'] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls={`panel-${key}`}
+            onClick={() => setTab(key)}
+            className={`min-h-11 rounded-xl text-sm font-bold transition ${
+              tab === key ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
+            }`}
+          >
+            {key === 'items' ? `Items (${items.length})` : 'Activity'}
+          </button>
+        ))}
+      </div>
 
-          {grouped.done.length > 0 ? (
-            <section aria-labelledby="bought-heading">
-              <h2
-                id="bought-heading"
-                className="mb-2 flex items-center gap-2 px-1 text-sm font-bold text-subtle"
-              >
-                <span
-                  aria-hidden
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-base"
+      {tab === 'activity' ? (
+        <div role="tabpanel" id="panel-activity" aria-labelledby="tab-activity">
+          <ActivityFeed events={activity} unavailable={activityNote} />
+        </div>
+      ) : (
+        <div role="tabpanel" id="panel-items" aria-labelledby="tab-items">
+          {items.length === 0 ? (
+            <EmptyState
+              emoji="🛒"
+              title="List is empty"
+              description="Add milk, eggs, or whatever you need below. Your pals will see updates live."
+            />
+          ) : (
+            <div className="space-y-6">
+              {grouped.byCategory.map((group) => (
+                <CategorySection
+                  key={group.category}
+                  category={group.category}
+                  count={group.items.length}
                 >
-                  ✅
-                </span>
-                Bought ({grouped.done.length})
-              </h2>
-              <ul className="space-y-2">{grouped.done.map(renderRow)}</ul>
-            </section>
-          ) : null}
+                  {group.items.map(renderRow)}
+                </CategorySection>
+              ))}
+
+              {grouped.done.length > 0 ? (
+                <section aria-labelledby="bought-heading">
+                  <h2
+                    id="bought-heading"
+                    className="mb-2 flex items-center gap-2 px-1 text-sm font-bold text-subtle"
+                  >
+                    <span
+                      aria-hidden
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-base"
+                    >
+                      ✅
+                    </span>
+                    Bought ({grouped.done.length})
+                  </h2>
+                  <ul className="space-y-2">{grouped.done.map(renderRow)}</ul>
+                </section>
+              ) : null}
+            </div>
+          )}
         </div>
       )}
     </Layout>

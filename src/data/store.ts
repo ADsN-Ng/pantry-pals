@@ -1,4 +1,5 @@
 import type {
+  ActivityEvent,
   GroceryItem,
   GroceryList,
   ListChangeEvent,
@@ -38,6 +39,13 @@ export type SyncController = {
   flush(): Promise<void>;
 };
 
+export class ActivityUnavailableError extends Error {
+  constructor() {
+    super('The activity feed needs the 0002_activity.sql migration on the server.');
+    this.name = 'ActivityUnavailableError';
+  }
+}
+
 export type GroceryStore = {
   mode: 'demo' | 'supabase';
   /** Present when the store queues writes while offline. */
@@ -61,6 +69,9 @@ export type GroceryStore = {
   addItem(listId: string, input: CreateItemInput): Promise<GroceryItem>;
   updateItem(itemId: string, input: UpdateItemInput): Promise<GroceryItem>;
   deleteItem(itemId: string): Promise<void>;
+
+  /** Who added, ticked or removed what, newest first. */
+  listActivity(listId: string, limit?: number): Promise<ActivityEvent[]>;
 
   subscribe(callback: (event: ListChangeEvent) => void): () => void;
 };

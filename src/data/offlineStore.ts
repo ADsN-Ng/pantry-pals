@@ -312,6 +312,8 @@ export function createOfflineStore(
     },
 
     listLists: () => read('lists', () => inner.listLists()),
+    listActivity: (listId, limit) =>
+      read(`activity:${listId}`, () => inner.listActivity(listId, limit)),
     getList: (listId) => read(`list:${listId}`, () => inner.getList(listId)),
     listMembers: (listId) => read(`members:${listId}`, () => inner.listMembers(listId)),
 

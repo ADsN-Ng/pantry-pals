@@ -53,5 +53,19 @@ export type GroceryItem = {
   updatedAt: string;
 };
 
+export type ActivityKind = 'added' | 'checked' | 'unchecked' | 'removed';
+
+export type ActivityEvent = {
+  id: string;
+  listId: string;
+  itemId: string | null;
+  itemName: string;
+  itemCategory: Category;
+  kind: ActivityKind;
+  actorId: string | null;
+  actorName: string;
+  createdAt: string;
+};
+
 export type ListChangeEvent =
   { type: 'lists' } | { type: 'items'; listId: string } | { type: 'members'; listId: string };

@@ -1,4 +1,6 @@
 import type {
+  ActivityEvent,
+  ActivityKind,
   Category,
   GroceryItem,
   GroceryList,
@@ -11,12 +13,34 @@ import type { CreateItemInput, GroceryStore, UpdateItemInput } from './store';
 
 const STORAGE_KEY = 'pantry-pals.demo.v1';
 const CHANNEL_NAME = 'pantry-pals-demo-sync';
+const MAX_ACTIVITY_PER_LIST = 200;
+
+function logActivity(db: DemoDb, item: GroceryItem, kind: ActivityKind, actor: UserProfile): void {
+  const activity = db.activity ?? [];
+  activity.push({
+    id: createId('act'),
+    listId: item.listId,
+    itemId: item.id,
+    itemName: item.name,
+    itemCategory: item.category,
+    kind,
+    actorId: actor.id,
+    actorName: actor.displayName,
+    createdAt: nowIso(),
+  });
+  const forList = activity.filter((a) => a.listId === item.listId);
+  const overflow = forList.length - MAX_ACTIVITY_PER_LIST;
+  db.activity =
+    overflow > 0 ? activity.filter((a) => !forList.slice(0, overflow).includes(a)) : activity;
+}
 
 type DemoDb = {
   user: UserProfile;
   lists: GroceryList[];
   members: ListMember[];
   items: GroceryItem[];
+  /** Optional so data saved before the feed existed still loads. */
+  activity?: ActivityEvent[];
 };
 
 function defaultUser(displayName = 'You'): UserProfile {
@@ -77,7 +101,16 @@ function seedDb(user: UserProfile): DemoDb {
     createdAt,
     updatedAt: createdAt,
   };
-  return { user, lists: [list], members: [member], items: [milk, bananas] };
+  const db: DemoDb = {
+    user,
+    lists: [list],
+    members: [member],
+    items: [milk, bananas],
+    activity: [],
+  };
+  logActivity(db, milk, 'added', user);
+  logActivity(db, bananas, 'added', user);
+  return db;
 }
 
 function readDb(): DemoDb {
@@ -266,6 +299,7 @@ export function createDemoStore(): GroceryStore {
         db.lists = db.lists.filter((l) => l.id !== listId);
         db.members = db.members.filter((m) => m.listId !== listId);
         db.items = db.items.filter((i) => i.listId !== listId);
+        db.activity = (db.activity ?? []).filter((a) => a.listId !== listId);
       });
       publish({ type: 'lists' });
     },
@@ -332,6 +366,7 @@ export function createDemoStore(): GroceryStore {
           updatedAt: stamp,
         };
         db.items.push(created);
+        logActivity(db, created, 'added', db.user);
         list.updatedAt = stamp;
       });
       publish({ type: 'items', listId });
@@ -355,6 +390,9 @@ export function createDemoStore(): GroceryStore {
         if (input.note !== undefined) item.note = input.note.trim();
         if (input.category !== undefined) item.category = input.category;
         if (input.checked !== undefined) {
+          if (input.checked !== item.checked) {
+            logActivity(db, item, input.checked ? 'checked' : 'unchecked', db.user);
+          }
           item.checked = input.checked;
           if (input.checked) {
             item.checkedBy = db.user.id;
@@ -380,12 +418,20 @@ export function createDemoStore(): GroceryStore {
         const item = db.items.find((i) => i.id === itemId);
         if (!item) throw new Error('Item not found');
         listId = item.listId;
+        logActivity(db, item, 'removed', db.user);
         db.items = db.items.filter((i) => i.id !== itemId);
         const list = db.lists.find((l) => l.id === listId);
         if (list) list.updatedAt = nowIso();
       });
       publish({ type: 'items', listId });
       publish({ type: 'lists' });
+    },
+
+    async listActivity(listId: string, limit = 50) {
+      return (readDb().activity ?? [])
+        .filter((a) => a.listId === listId)
+        .reverse() // stored oldest first; this also keeps same-millisecond events in order
+        .slice(0, limit);
     },
 
     subscribe(callback) {

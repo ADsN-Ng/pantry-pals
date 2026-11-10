@@ -1,5 +1,7 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import type {
+  ActivityEvent,
+  ActivityKind,
   Category,
   GroceryItem,
   GroceryList,
@@ -7,7 +9,12 @@ import type {
   ListMember,
   UserProfile,
 } from '../types/models';
-import type { CreateItemInput, GroceryStore, UpdateItemInput } from './store';
+import {
+  ActivityUnavailableError,
+  type CreateItemInput,
+  type GroceryStore,
+  type UpdateItemInput,
+} from './store';
 
 type DbList = {
   id: string;
@@ -42,6 +49,32 @@ type DbItem = {
   created_at: string;
   updated_at: string;
 };
+
+type DbActivity = {
+  id: string;
+  list_id: string;
+  item_id: string | null;
+  item_name: string;
+  item_category: Category;
+  kind: ActivityKind;
+  actor_id: string | null;
+  actor_name: string;
+  created_at: string;
+};
+
+function mapActivity(row: DbActivity): ActivityEvent {
+  return {
+    id: row.id,
+    listId: row.list_id,
+    itemId: row.item_id,
+    itemName: row.item_name,
+    itemCategory: row.item_category,
+    kind: row.kind,
+    actorId: row.actor_id,
+    actorName: row.actor_name,
+    createdAt: row.created_at,
+  };
+}
 
 function mapList(row: DbList): GroceryList {
   return {
@@ -333,6 +366,23 @@ export function createSupabaseStore(url: string, anonKey: string): GroceryStore 
           .update({ updated_at: new Date().toISOString() })
           .eq('id', data.list_id);
       }
+    },
+
+    async listActivity(listId: string, limit = 50) {
+      const { data, error } = await client
+        .from('activity')
+        .select('*')
+        .eq('list_id', listId)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) {
+        // Table missing: 0002_activity.sql hasn't been run yet.
+        if (error.code === '42P01' || error.code === 'PGRST205') {
+          throw new ActivityUnavailableError();
+        }
+        throw error;
+      }
+      return ((data ?? []) as DbActivity[]).map(mapActivity);
     },
 
     subscribe(callback) {
