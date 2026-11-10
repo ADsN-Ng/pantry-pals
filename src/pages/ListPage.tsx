@@ -14,7 +14,7 @@ import { CATEGORIES, type GroceryItem, type GroceryList, type ListMember } from 
 
 export function ListPage() {
   const { listId = '' } = useParams();
-  const { store } = useStoreContext();
+  const { store, user } = useStoreContext();
   const toast = useToast();
   const [list, setList] = useState<GroceryList | null>(null);
   const [items, setItems] = useState<GroceryItem[]>([]);
@@ -100,9 +100,18 @@ export function ListPage() {
     await refresh();
   };
 
+  /** Show the change straight away; refresh() reconciles with the store. */
+  const patchLocal = (itemId: string, patch: Partial<GroceryItem>) =>
+    setItems((prev) => prev.map((i) => (i.id === itemId ? { ...i, ...patch } : i)));
+
   const toggleItem = (target: GroceryItem) =>
     run(async () => {
       const checked = !target.checked;
+      patchLocal(target.id, {
+        checked,
+        checkedBy: checked ? (user?.id ?? null) : null,
+        checkedByName: checked ? (user?.displayName ?? 'You') : null,
+      });
       await store.updateItem(target.id, { checked });
       if (checked) {
         toast.show({
@@ -115,6 +124,7 @@ export function ListPage() {
 
   const deleteItem = (target: GroceryItem) =>
     run(async () => {
+      setItems((prev) => prev.filter((i) => i.id !== target.id));
       await store.deleteItem(target.id);
       toast.show({
         message: `Removed ${target.name}`,
@@ -138,7 +148,12 @@ export function ListPage() {
       item={item}
       onToggle={toggleItem}
       onDelete={deleteItem}
-      onSave={(target, patch) => run(() => store.updateItem(target.id, patch))}
+      onSave={(target, patch) =>
+        run(() => {
+          patchLocal(target.id, patch);
+          return store.updateItem(target.id, patch);
+        })
+      }
     />
   );
 
@@ -149,8 +164,9 @@ export function ListPage() {
       bottomBar={
         <AddItemForm
           onAdd={async (input) => {
-            await store.addItem(list.id, input);
-            await refresh();
+            const created = await store.addItem(list.id, input);
+            setItems((prev) => (prev.some((i) => i.id === created.id) ? prev : [...prev, created]));
+            void refresh();
           }}
         />
       }

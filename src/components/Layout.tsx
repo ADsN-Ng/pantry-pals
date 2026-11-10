@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useStoreContext } from '../context/StoreContext';
 import { initials } from '../lib/format';
 import { Icon } from './Icon';
+import { SyncIndicator } from './SyncIndicator';
 
 export function Layout({
   children,
@@ -66,6 +67,7 @@ export function Layout({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <SyncIndicator />
             {actions}
             {user && (
               <span

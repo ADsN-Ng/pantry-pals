@@ -1,8 +1,15 @@
 import { createDemoStore } from './demoStore';
 import { createSupabaseStore } from './supabaseStore';
+import { createOfflineStore } from './offlineStore';
 import type { GroceryStore } from './store';
 
-export type { GroceryStore, CreateItemInput, UpdateItemInput } from './store';
+export type {
+  GroceryStore,
+  CreateItemInput,
+  UpdateItemInput,
+  SyncStatus,
+  SyncController,
+} from './store';
 
 export function isSupabaseConfigured(): boolean {
   const url = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -16,7 +23,7 @@ export function getStore(): GroceryStore {
   if (singleton) return singleton;
   const url = import.meta.env.VITE_SUPABASE_URL?.trim();
   const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
-  singleton = url && key ? createSupabaseStore(url, key) : createDemoStore();
+  singleton = url && key ? createOfflineStore(createSupabaseStore(url, key)) : createDemoStore();
   return singleton;
 }
 

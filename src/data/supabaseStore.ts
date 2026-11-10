@@ -84,8 +84,10 @@ function mapItem(row: DbItem): GroceryItem {
 }
 
 async function profileFromSession(client: SupabaseClient): Promise<UserProfile | null> {
-  const { data } = await client.auth.getUser();
-  const user = data.user;
+  // getSession reads the stored session, so the app still knows who you are
+  // offline. The server checks the token on every request through RLS.
+  const { data } = await client.auth.getSession();
+  const user = data.session?.user;
   if (!user) return null;
   const email = user.email ?? 'unknown@example.com';
   const displayName =

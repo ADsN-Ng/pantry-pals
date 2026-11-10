@@ -24,8 +24,24 @@ export type UpdateItemInput = Partial<{
   checked: boolean;
 }>;
 
+export type SyncStatus = {
+  online: boolean;
+  /** Changes made offline that have not reached the server yet. */
+  pending: number;
+  syncing: boolean;
+  lastError: string | null;
+};
+
+export type SyncController = {
+  getStatus(): SyncStatus;
+  onStatusChange(callback: (status: SyncStatus) => void): () => void;
+  flush(): Promise<void>;
+};
+
 export type GroceryStore = {
   mode: 'demo' | 'supabase';
+  /** Present when the store queues writes while offline. */
+  sync?: SyncController;
   getCurrentUser(): Promise<UserProfile | null>;
   signInWithMagicLink(email: string): Promise<{ message: string }>;
   signInDemo(displayName?: string): Promise<UserProfile>;
